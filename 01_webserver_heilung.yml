@@ -1,8 +1,40 @@
 ---
-- name: Szenario 1 - Webserver Heilung (Reset)
-  hosts: ziel_vm
+- name: Szenario 1 - Webserver Heilung (Nginx wiederherstellen)
+  hosts: all
   become: yes
-
   tasks:
-    - name: Nginx im Hintergrund starten
-      ansible.builtin.shell: systemctl start nginx &
+    - name: Startet den Nginx Webserver und aktiviert den Autostart wieder
+      ansible.builtin.systemd:
+        name: nginx
+        state: started
+        enabled: yes
+
+    - name: Prüft, ob Nginx lokal wieder auf Port 80 antwortet
+      ansible.builtin.uri:
+        url: "http://localhost"
+        status_code: 200
+      retries: 3
+      delay: 2
+
+    - name: Sende Entwarnung an Zammad via Brevo HTTPS-API (Port 443)
+      ansible.builtin.uri:
+        url: "https://api.brevo.com/v3/smtp/email"
+        method: POST
+        headers:
+          accept: "application/json"
+          api-key: "{{ brevo_api_key }}"
+          content-type: "application/json"
+        body_format: json
+        body:
+          sender:
+            name: "IT Monitoring"
+            email: "{{ brevo_sender_email }}"
+          to:
+            - email: "support@jsw.swiss"
+          subject: "RESOLVED: Webserver auf VM {{ inventory_hostname }} wieder aktiv"
+          textContent: |
+            System: {{ inventory_hostname }}
+            Status: Behoben (OK)
+
+            Der interne Webserver (Nginx) wurde erfolgreich neu gestartet, der Autostart ist wieder aktiv und Port 80 antwortet mit HTTP 200.
+        status_code: 201
