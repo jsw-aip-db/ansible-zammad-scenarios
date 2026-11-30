@@ -3,11 +3,10 @@
   hosts: all
   become: yes
   tasks:
-    - name: Startet den Nginx Webserver und aktiviert den Autostart wieder
+    - name: Startet den Nginx Webserver wieder
       ansible.builtin.systemd:
         name: nginx
         state: started
-        enabled: yes
 
     - name: Prüft, ob Nginx lokal wieder auf Port 80 antwortet
       ansible.builtin.uri:
@@ -36,5 +35,5 @@
             System: {{ inventory_hostname }}
             Status: Behoben (OK)
 
-            Der interne Webserver (Nginx) wurde erfolgreich neu gestartet, der Autostart ist wieder aktiv und Port 80 antwortet mit HTTP 200.
+            Der interne Webserver (Nginx) wurde erfolgreich neu gestartet und Port 80 antwortet wieder mit HTTP 200.
         status_code: 201
