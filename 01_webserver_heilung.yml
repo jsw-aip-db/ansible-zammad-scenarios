@@ -15,25 +15,19 @@
       retries: 3
       delay: 2
 
-    - name: Sende Entwarnung an Zammad via Brevo HTTPS-API (Port 443)
-      ansible.builtin.uri:
-        url: "https://api.brevo.com/v3/smtp/email"
-        method: POST
-        headers:
-          accept: "application/json"
-          api-key: "{{ brevo_api_key }}"
-          content-type: "application/json"
-        body_format: json
-        body:
-          sender:
-            name: "IT Monitoring"
-            email: "{{ brevo_sender_email }}"
-          to:
-            - email: "support@jsw.swiss"
-          subject: "RESOLVED: Webserver auf VM {{ inventory_hostname }} wieder aktiv"
-          textContent: |
-            System: {{ inventory_hostname }}
-            Status: Behoben (OK)
+    - name: Sende Entwarnung an Zammad via SMTP2GO (SSL Port 443)
+      community.general.mail:
+        host: "mail-eu.smtp2go.com"
+        port: 443
+        secure: always
+        username: "{{ smtp2go_user }}"
+        password: "{{ smtp2go_pass }}"
+        from: "IT Monitoring <monitoring@jsw.swiss>"
+        to: "support@jsw.swiss"
+        subject: "RESOLVED: Webserver auf VM {{ inventory_hostname }} wieder aktiv"
+        body: |
+          System: {{ inventory_hostname }}
+          Status: Behoben (OK)
 
-            Der interne Webserver (Nginx) wurde erfolgreich neu gestartet und Port 80 antwortet wieder mit HTTP 200.
-        status_code: 201
+          Der interne Webserver (Nginx) wurde erfolgreich neu gestartet und Port 80 antwortet wieder mit HTTP 200.
+      delegate_to: localhost
