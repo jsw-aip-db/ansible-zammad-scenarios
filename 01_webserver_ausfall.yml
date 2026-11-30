@@ -17,7 +17,8 @@
             name: "IT Monitoring"
             email: "{{ brevo_sender_email }}"
           to:
-            - email: "support@aip-test.ch"
+            - email: "to:
+            - email: "support@jsw.swiss"
           subject: "CRITICAL: Webserver Ausfall auf VM 10.80.49.125"
           textContent: |
             System: 10.80.49.125
