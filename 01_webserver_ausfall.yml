@@ -3,28 +3,22 @@
   hosts: all
   become: yes
   tasks:
-    - name: Erstelle Zammad-Ticket via Brevo HTTPS-API (Port 443)
-      ansible.builtin.uri:
-        url: "https://api.brevo.com/v3/smtp/email"
-        method: POST
-        headers:
-          accept: "application/json"
-          api-key: "{{ brevo_api_key }}"
-          content-type: "application/json"
-        body_format: json
-        body:
-          sender:
-            name: "IT Monitoring"
-            email: "{{ brevo_sender_email }}"
-          to:
-            - email: "support@jsw.swiss"
-          subject: "CRITICAL: Webserver Ausfall auf VM 10.80.49.125"
-          textContent: |
-            System: 10.80.49.125
-            Vorfall: Interner Webserver (Nginx) reagiert nicht
+    - name: Erstelle Zammad-Ticket via SMTP2GO (SSL Port 443)
+      community.general.mail:
+        host: "mail-eu.smtp2go.com"
+        port: 443
+        secure: always
+        username: "{{ smtp2go_user }}"
+        password: "{{ smtp2go_pass }}"
+        from: "IT Monitoring <monitoring@jsw.swiss>"
+        to: "support@jsw.swiss"
+        subject: "CRITICAL: Webserver Ausfall auf VM {{ inventory_hostname }}"
+        body: |
+          System: {{ inventory_hostname }}
+          Vorfall: Interner Webserver (Nginx) reagiert nicht
 
-            Bitte analysieren Sie den Dienststatus und starten Sie den Webserver!
-        status_code: 201
+          Bitte analysieren Sie den Dienststatus und starten Sie den Webserver!
+      delegate_to: localhost
 
     - name: Stoppt den Nginx Webserver und deaktiviert den Autostart
       ansible.builtin.systemd:
