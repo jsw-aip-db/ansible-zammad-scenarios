@@ -1,10 +1,25 @@
 ---
-- name: Szenario 8 - NTP Heilung (Reset)
-  hosts: ziel_vm
+- name: Szenario 8 - NTP Heilung (Zeitsynchronisation aktivieren)
+  hosts: all
   become: yes
-
   tasks:
-    - name: Zeitsynchronisation wieder aktivieren
-      ansible.builtin.shell: |
-        sudo timedatectl set-ntp true || true
-        sudo systemctl restart systemd-timesyncd || true
+    - name: Aktiviert NTP-Zeitsynchronisation wieder
+      ansible.builtin.command: timedatectl set-ntp true
+
+    - name: Sende Entwarnung via SMTP2GO (SSL Port 443)
+      community.general.mail:
+        host: "mail-eu.smtp2go.com"
+        port: 443
+        secure: always
+        username: "{{ smtp2go_user }}"
+        password: "{{ smtp2go_pass }}"
+        from: "IT Monitoring <{{ smtp2go_sender_email }}>"
+        to: "{{ smtp2go_sender_email }}"
+        subject: "RESOLVED: Systemzeit auf VM {{ inventory_hostname }} synchronisiert"
+        body: |
+          System: {{ inventory_hostname }}
+          Status: Behoben (OK)
+
+          NTP wurde wieder aktiviert und die Systemzeit synchronisiert sich automatisch.
+      delegate_to: localhost
+      become: no
