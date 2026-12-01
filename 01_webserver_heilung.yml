@@ -3,10 +3,9 @@
   hosts: all
   become: yes
   tasks:
-    - name: Startet den Nginx Webserver wieder
-      ansible.builtin.systemd:
-        name: nginx
-        state: started
+    - name: Startet den Nginx Webserver wieder (mit Fallback bei Systemd-Timeout)
+      ansible.builtin.shell: |
+        pgrep -x nginx >/dev/null || timeout 5 systemctl start nginx.service --no-block || /usr/sbin/nginx
 
     - name: Prüft, ob Nginx lokal wieder auf Port 80 antwortet
       ansible.builtin.uri:
