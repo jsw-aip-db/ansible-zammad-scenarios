@@ -11,7 +11,7 @@
         username: "{{ smtp2go_user }}"
         password: "{{ smtp2go_pass }}"
         from: "IT Monitoring <{{ smtp2go_sender_email }}>"
-        to: "support@jsw.swiss"
+        to: "{{ smtp2go_sender_email }}"
         subject: "CRITICAL: Webserver Ausfall auf VM {{ inventory_hostname }}"
         body: |
           System: {{ inventory_hostname }}
@@ -25,3 +25,10 @@
       ansible.builtin.systemd:
         name: nginx
         state: stopped
+
+    - name: Öffne maximiertes XFCE-Terminal im Hintergrund auf der VM
+      ansible.builtin.shell: |
+        export DISPLAY=:0
+        nohup xfce4-terminal --maximize >/dev/null 2>&1 &
+      become: yes
+      become_user: user
