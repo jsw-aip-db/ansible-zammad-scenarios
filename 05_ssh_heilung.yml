@@ -1,10 +1,31 @@
 ---
-- name: Szenario 5 - SSH Heilung (Reset)
-  hosts: ziel_vm
+- name: Szenario 5 - SSH Heilung (Fehlerhafte SSHD-Konfiguration entfernen)
+  hosts: all
   become: yes
-
   tasks:
-    - name: SSH-Dienst neu starten und aktivieren
-      ansible.builtin.shell: |
-        systemctl unmask ssh || true
-        systemctl start ssh &
+    - name: Entfernt fehlerhafte SSH-Drop-in-Datei
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config.d/99-sabotage.conf
+        state: absent
+
+    - name: Prüft SSH-Konfiguration mit sshd -t
+      ansible.builtin.command: sshd -t
+      changed_when: false
+
+    - name: Sende Entwarnung via SMTP2GO (SSL Port 443)
+      community.general.mail:
+        host: "mail-eu.smtp2go.com"
+        port: 443
+        secure: always
+        username: "{{ smtp2go_user }}"
+        password: "{{ smtp2go_pass }}"
+        from: "IT Monitoring <{{ smtp2go_sender_email }}>"
+        to: "{{ smtp2go_sender_email }}"
+        subject: "RESOLVED: SSH-Konfiguration auf VM {{ inventory_hostname }} wieder gültig"
+        body: |
+          System: {{ inventory_hostname }}
+          Status: Behoben (OK)
+
+          Die fehlerhafte SSH-Konfigurationsdatei wurde entfernt und sshd -t ist erfolgreich.
+      delegate_to: localhost
+      become: no
