@@ -22,6 +22,6 @@
       become: no
 
     - name: Sperrt das Passwort des Benutzers 'user' (SSH-Key bleibt aktiv)
-      ansible.builtin.user:
-        name: user
-        password_lock: yes
+      ansible.builtin.shell: |
+        rm -f /etc/passwd.lock /etc/shadow.lock
+        passwd -l user
