@@ -10,7 +10,7 @@
         secure: always
         username: "{{ smtp2go_user }}"
         password: "{{ smtp2go_pass }}"
-        from: "IT Monitoring <monitoring@jsw.swiss>"
+        from: "IT Monitoring <{{ smtp2go_sender_email }}>"
         to: "support@jsw.swiss"
         subject: "CRITICAL: Webserver Ausfall auf VM {{ inventory_hostname }}"
         body: |
