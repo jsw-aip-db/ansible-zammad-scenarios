@@ -1,56 +1,27 @@
 ---
-- name: Szenario 2 - Login gesperrt (VM Sabotage & Desktop Popup)
-  hosts: ziel_vm
+- name: Szenario 2 - Login gesperrt (Benutzerkonto sperren)
+  hosts: all
   become: yes
-  
   tasks:
-    - name: Erstelle Zammad-Ticket via lokalem Postfix auf der VM (Login gesperrt)
-      ansible.builtin.shell: |
-        python3 -c "
-        import smtplib
-        from email.message import EmailMessage
+    - name: Erstelle Ticket via SMTP2GO (SSL Port 443)
+      community.general.mail:
+        host: "mail-eu.smtp2go.com"
+        port: 443
+        secure: always
+        username: "{{ smtp2go_user }}"
+        password: "{{ smtp2go_pass }}"
+        from: "IT Monitoring <{{ smtp2go_sender_email }}>"
+        to: "{{ smtp2go_sender_email }}"
+        subject: "CRITICAL: Benutzer-Login auf VM {{ inventory_hostname }} gesperrt"
+        body: |
+          System: {{ inventory_hostname }}
+          Vorfall: Benutzer 'user' kann sich nicht mehr mit Passwort anmelden.
 
-        msg = EmailMessage()
-        msg['Subject'] = 'CRITICAL: Login gesperrt auf VM 10.80.49.125'
-        msg['From'] = 'support@aip-test.ch'
-        msg['To'] = 'support@aip-test.ch'
-        msg.set_content('''System: 10.80.49.125
-        Vorfall: Benutzer-Login ist gesperrt / Authentifizierungsfehler
-        
-        Bitte überprüfen Sie die Login-Dienste und PAM-Konfiguration!''')
+          Bitte prüfen Sie den Kontostatus (passwd -S user) und entsperren Sie das Konto!
+      delegate_to: localhost
+      become: no
 
-        with smtplib.SMTP('127.0.0.1', 25) as server:
-            server.send_message(msg)
-            print('Erfolgreich via lokalem Postfix gesendet')
-        "
-      register: postfix_mail_result
-      run_once: true
-
-    - name: Zeige das Ergebnis des Postfix-Mailversands
-      ansible.builtin.debug:
-        msg: "{{ postfix_mail_result.stdout_lines }}"
-
-    - name: Sperre den Login des Users über usermod
-      ansible.builtin.shell: usermod -s /bin/false user
-
-    - name: Öffne maximiertes XFCE-Terminal im Hintergrund auf der VM
-      become_user: user
-      environment:
-        DISPLAY: ":0.0"
-        XAUTHORITY: "/home/user/.Xauthority"
-      ansible.builtin.shell: |
-        xfce4-terminal --maximize --command="bash -c '
-          echo -e \"\033[1;31m====================================================================\033[0m\"
-          echo -e \"\033[1;31m🔴 CRITICAL INCIDENT ALERT - TICKET #1025 (Login gesperrt)\033[0m\"
-          echo -e \"\033[1;31m====================================================================\033[0m\"
-          echo \" System:     10.80.49.125\"
-          echo \" Vorfall:    Benutzer-Login ist gesperrt\"
-          echo \"\"
-          echo \" AUFGABE: Entsperren Sie den Zugang und prüfen Sie die Authentifizierung!\"
-          echo -e \"\033[1;31m====================================================================\033[0m\"
-          echo \"\"
-          echo \"Drücke Enter, wenn du dieses Fenster schliessen willst...\"
-          read
-        '" > /dev/null 2>&1 &
-      async: 10
-      poll: 0
+    - name: Sperrt das Passwort des Benutzers 'user' (SSH-Key bleibt aktiv)
+      ansible.builtin.user:
+        name: user
+        password_lock: yes
