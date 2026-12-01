@@ -15,7 +15,7 @@
       retries: 3
       delay: 2
 
-    - name: Sende Entwarnung an Zammad via SMTP2GO (SSL Port 443)
+    - name: Sende Entwarnung via SMTP2GO (SSL Port 443)
       community.general.mail:
         host: "mail-eu.smtp2go.com"
         port: 443
@@ -23,7 +23,7 @@
         username: "{{ smtp2go_user }}"
         password: "{{ smtp2go_pass }}"
         from: "IT Monitoring <{{ smtp2go_sender_email }}>"
-        to: "support@jsw.swiss"
+        to: "{{ smtp2go_sender_email }}"
         subject: "RESOLVED: Webserver auf VM {{ inventory_hostname }} wieder aktiv"
         body: |
           System: {{ inventory_hostname }}
