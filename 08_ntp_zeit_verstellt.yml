@@ -2,6 +2,7 @@
 - name: Szenario 8 - NTP Zeit verstellt
   hosts: all
   become: yes
+  become_user: root
   tasks:
     - name: Erstelle Ticket via SMTP2GO (SSL Port 443)
       community.general.mail:
@@ -24,4 +25,5 @@
     - name: Deaktiviert NTP und verstellt die Systemzeit
       ansible.builtin.shell: |
         timedatectl set-ntp false
-        timedatectl set-time "2020-01-01 12:00:00"
+        sleep 2
+        date -s "2020-01-01 12:00:00"
