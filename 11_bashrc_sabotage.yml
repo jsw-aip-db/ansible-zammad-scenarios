@@ -1,9 +1,30 @@
 ---
-- name: Szenario 11 - Bashrc Sabotage (Login-Abbruch)
-  hosts: ziel_vm
+- name: Szenario 11 - Bashrc Sabotage (Fehlerhafter Shell-Start)
+  hosts: all
   become: yes
-
   tasks:
-    - name: Exit-Befehl in die .bashrc des Users schreiben
-      ansible.builtin.shell: |
-        sudo bash -c 'echo "exit" >> /home/user/.bashrc'
+    - name: Erstelle Ticket via SMTP2GO (SSL Port 443)
+      community.general.mail:
+        host: "mail-eu.smtp2go.com"
+        port: 443
+        secure: always
+        username: "{{ smtp2go_user }}"
+        password: "{{ smtp2go_pass }}"
+        from: "IT Monitoring <{{ smtp2go_sender_email }}>"
+        to: "{{ smtp2go_sender_email }}"
+        subject: "CRITICAL: Terminal-Fehler (.bashrc) auf VM {{ inventory_hostname }}"
+        body: |
+          System: {{ inventory_hostname }}
+          Vorfall: Beim Öffnen des Terminals von 'user' erscheinen Fehlermeldungen und Befehle funktionieren nicht korrekt.
+
+          Bitte prüfen Sie /home/user/.bashrc!
+      delegate_to: localhost
+      become: no
+
+    - name: Fügt Sabotage-Block in /home/user/.bashrc ein
+      ansible.builtin.blockinfile:
+        path: /home/user/.bashrc
+        marker: "# {mark} ANSIBLE SABOTAGE BLOCK"
+        block: |
+          echo "FEHLER: Shell-Umgebung beschaedigt!"
+          alias ls='echo "Befehl ls wurde manipuliert!"'
