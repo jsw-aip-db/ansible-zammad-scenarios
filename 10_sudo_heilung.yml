@@ -1,9 +1,28 @@
 ---
-- name: Szenario 10 - Sudo Heilung (Reset)
-  hosts: ziel_vm
+- name: Szenario 10 - Sudo Heilung (Sudo-Rechte für azubi wiederherstellen)
+  hosts: all
   become: yes
-
   tasks:
-    - name: Benutzer 'user' wieder zur Sudo-Gruppe hinzufügen
-      ansible.builtin.shell: |
-        sudo usermod -aG sudo user || true
+    - name: Fügt Benutzer 'azubi' wieder der Gruppe sudo hinzu
+      ansible.builtin.user:
+        name: azubi
+        groups: sudo
+        append: yes
+
+    - name: Sende Entwarnung via SMTP2GO (SSL Port 443)
+      community.general.mail:
+        host: "mail-eu.smtp2go.com"
+        port: 443
+        secure: always
+        username: "{{ smtp2go_user }}"
+        password: "{{ smtp2go_pass }}"
+        from: "IT Monitoring <{{ smtp2go_sender_email }}>"
+        to: "{{ smtp2go_sender_email }}"
+        subject: "RESOLVED: Sudo-Rechte für 'azubi' auf VM {{ inventory_hostname }} wiederhergestellt"
+        body: |
+          System: {{ inventory_hostname }}
+          Status: Behoben (OK)
+
+          Der Benutzer 'azubi' wurde wieder in die Gruppe sudo aufgenommen.
+      delegate_to: localhost
+      become: no
