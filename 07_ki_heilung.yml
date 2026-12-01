@@ -1,9 +1,0 @@
----
-- name: Szenario 7 - KI-Dienst Heilung (Reset)
-  hosts: ziel_vm
-  become: yes
-
-  tasks:
-    - name: KI-Dienst oder Ollama Service starten
-      ansible.builtin.shell: |
-        systemctl restart ollama || docker start ollama &
