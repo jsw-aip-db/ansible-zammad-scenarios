@@ -22,7 +22,7 @@
         secure: always
         username: "{{ smtp2go_user }}"
         password: "{{ smtp2go_pass }}"
-        from: "IT Monitoring <monitoring@jsw.swiss>"
+        from: "IT Monitoring <{{ smtp2go_sender_email }}>"
         to: "support@jsw.swiss"
         subject: "RESOLVED: Webserver auf VM {{ inventory_hostname }} wieder aktiv"
         body: |
@@ -31,3 +31,4 @@
 
           Der interne Webserver (Nginx) wurde erfolgreich neu gestartet und Port 80 antwortet wieder mit HTTP 200.
       delegate_to: localhost
+      become: no
