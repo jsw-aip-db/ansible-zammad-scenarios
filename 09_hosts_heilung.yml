@@ -1,9 +1,28 @@
 ---
-- name: Szenario 9 - Hosts Heilung (Reset)
-  hosts: ziel_vm
+- name: Szenario 9 - Hosts Heilung (Falschen Eintrag entfernen)
+  hosts: all
   become: yes
-
   tasks:
-    - name: Standard /etc/hosts wiederherstellen
-      ansible.builtin.shell: |
-        sudo bash -c 'echo -e "127.0.0.1\tlocalhost\n::1\tlocalhost ip6-localhost ip6-loopback" > /etc/hosts'
+    - name: Entfernt Umleitung aus /etc/hosts
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        line: "127.0.0.1 google.com www.google.com"
+        state: absent
+
+    - name: Sende Entwarnung via SMTP2GO (SSL Port 443)
+      community.general.mail:
+        host: "mail-eu.smtp2go.com"
+        port: 443
+        secure: always
+        username: "{{ smtp2go_user }}"
+        password: "{{ smtp2go_pass }}"
+        from: "IT Monitoring <{{ smtp2go_sender_email }}>"
+        to: "{{ smtp2go_sender_email }}"
+        subject: "RESOLVED: /etc/hosts auf VM {{ inventory_hostname }} bereinigt"
+        body: |
+          System: {{ inventory_hostname }}
+          Status: Behoben (OK)
+
+          Der manipulierte Eintrag in /etc/hosts wurde entfernt.
+      delegate_to: localhost
+      become: no
