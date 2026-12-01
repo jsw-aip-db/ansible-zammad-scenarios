@@ -1,46 +1,214 @@
 =========================================================
 TICKET-TEXTE FÜR ZAMMAD API (SABOTAGE-SKRIPTE)
 
---- SZENARIO 01: Webserver Ausfall ---
-title: "Kritisch: Interne Webseite nicht erreichbar"
-body: "Hallo Support-Team, die interne Webseite auf der VM 10.80.49.125 lädt nicht mehr. Der Browser meldet nur 'Connection refused' oder einen Timeout. Bitte dringend prüfen!"
+### Szenario 01: Webserver (Nginx)
 
---- SZENARIO 02: Login gesperrt ---
-title: "Login fehlgeschlagen: Account gesperrt"
-body: "Guten Tag, ich kann mich nicht mehr an der Ziel-VM (10.80.49.125) anmelden. Mein Passwort wird nicht akzeptiert und es scheint, als wäre der Account gesperrt worden."
+**Ausfall (CRITICAL)**
 
---- SZENARIO 03: DNS Sabotage ---
-title: "Keine Internetverbindung / DNS-Fehler"
-body: "Hallo, die Ziel-VM kann keine externen Webseiten mehr erreichen. Pings auf IP-Adressen funktionieren noch, aber Namen wie 'google.com' können nicht aufgelöst werden. Stimmt etwas mit dem DNS nicht?"
+* **Betreff:** `CRITICAL: Webserver Ausfall auf VM {{ inventory_hostname }}`
+* **Text:**
+> System: {{ inventory_hostname }}
+> Vorfall: Interner Webserver (Nginx) reagiert nicht
+> Bitte analysieren Sie den Dienststatus und starten Sie den Webserver!
 
---- SZENARIO 04: Fstab Emergency Mode ---
-title: "System bootet nur im Emergency Mode"
-body: "Wichtig: Nach dem letzten Neustart der VM 10.80.49.125 startet das System nicht mehr in die grafische Oberfläche. Auf der Konsole wird nur der 'Emergency Mode' (Notfallmodus) angezeigt. Wahrscheinlich ein Fehler beim Einhängen der Laufwerke."
 
---- SZENARIO 05: SSH Dienst ---
-title: "Kein Remote-Zugriff per SSH möglich"
-body: "Hallo, ich versuche mich per SSH auf die 10.80.49.125 zu verbinden, aber die Verbindung wird sofort abgelehnt ('Connection refused'). Läuft der SSH-Daemon auf dem Server?"
 
---- SZENARIO 06: Docker Loop ---
-title: "Docker-Dienst offline / Container down"
-body: "Hallo Support, unsere Container-Umgebung auf der VM ist nicht erreichbar. Der Docker-Befehl wirft Fehler und der Daemon scheint nicht mehr zu laufen oder in einer Endlosschleife festzustecken."
+**Heilung (RESOLVED)**
 
---- SZENARIO 07: KI / Ollama Offline ---
-title: "Lokale KI-Assistenz (Ollama) antwortet nicht"
-body: "Guten Tag, der lokale KI-Dienst (Ollama) nimmt keine Anfragen mehr entgegen. Die Schnittstelle läuft auf einen Timeout. Kann es sein, dass der Dienst gestoppt wurde?"
+* **Betreff:** `RESOLVED: Webserver auf VM {{ inventory_hostname }} wieder aktiv`
+* **Text:**
+> System: {{ inventory_hostname }}
+> Status: Behoben (OK)
+> Der interne Webserver (Nginx) wurde erfolgreich neu gestartet und Port 80 antwortet wieder mit HTTP 200.
 
---- SZENARIO 08: NTP (Zeit verstellt) ---
-title: "Zertifikatsfehler und falsche Systemzeit"
-body: "Hallo, wir bekommen auf der VM plötzlich Zertifikatsfehler bei SSL-Verbindungen. Mir ist aufgefallen, dass das Datum und die Uhrzeit des Systems komplett falsch sind. Funktioniert der NTP-Sync nicht mehr?"
 
---- SZENARIO 09: Hosts (Lokale DNS) ---
-title: "Interne Dienste kommunizieren nicht / Localhost-Fehler"
-body: "Hallo Team, verschiedene interne Dienste auf der VM laufen auf Fehler. Es scheint, als ob Anfragen an 'localhost' ins Leere laufen oder falsch weitergeleitet werden."
 
---- SZENARIO 10: Sudo-Rechte entzogen ---
-title: "Fehlende Administrator-Rechte (Sudo)"
-body: "Guten Tag, wenn ich auf der VM arbeite und einen Befehl mit 'sudo' ausführen möchte, erhalte ich die Meldung, dass mein Benutzer nicht in der sudoers-Datei ist. Meine Admin-Rechte fehlen komplett."
+---
 
---- SZENARIO 11: Bashrc Sabotage ---
-title: "Terminal schließt sich sofort nach Login"
-body: "Hilfe! Jedes Mal, wenn ich mich per SSH an der VM anmelde, schließt sich die Sitzung sofort nach der Eingabe des Passworts wieder von selbst. Ich komme gar nicht erst auf die Kommandozeile."
+### Szenario 02: Login gesperrt
+
+**Ausfall (CRITICAL)**
+
+* **Betreff:** `CRITICAL: Benutzer-Login auf VM {{ inventory_hostname }} gesperrt`
+* **Text:**
+> System: {{ inventory_hostname }}
+> Vorfall: Benutzer 'user' kann sich nicht mehr mit Passwort anmelden.
+> Bitte prüfen Sie den Kontostatus (passwd -S user) und entsperren Sie das Konto!
+
+
+
+**Heilung (RESOLVED)**
+
+* **Betreff:** `RESOLVED: Benutzer-Login auf VM {{ inventory_hostname }} wieder frei`
+* **Text:**
+> System: {{ inventory_hostname }}
+> Status: Behoben (OK)
+> Das Benutzerkonto 'user' wurde wieder entsperrt.
+
+
+
+---
+
+### Szenario 03: DNS-Ausfall
+
+**Ausfall (CRITICAL)**
+
+* **Betreff:** `CRITICAL: DNS-Auflösung auf VM {{ inventory_hostname }} ausgefallen`
+* **Text:**
+> System: {{ inventory_hostname }}
+> Vorfall: Domainnamen können nicht mehr aufgelöst werden.
+> Bitte prüfen Sie /etc/resolv.conf und stellen Sie den Nameserver wieder her!
+
+
+
+**Heilung (RESOLVED)**
+
+* **Betreff:** `RESOLVED: DNS-Auflösung auf VM {{ inventory_hostname }} wieder aktiv`
+* **Text:**
+> System: {{ inventory_hostname }}
+> Status: Behoben (OK)
+> Die Datei /etc/resolv.conf wurde aus dem Backup wiederhergestellt.
+
+
+
+---
+
+### Szenario 04: fstab Emergency Mode
+
+**Ausfall (CRITICAL)**
+
+* **Betreff:** `CRITICAL: Fehlerhafter fstab-Eintrag auf VM {{ inventory_hostname }}`
+* **Text:**
+> System: {{ inventory_hostname }}
+> Vorfall: /etc/fstab enthält einen ungültigen Datenträger-Eintrag (mount -a schlägt fehl).
+> Bitte prüfen Sie /etc/fstab vor dem nächsten Neustart!
+
+
+
+**Heilung (RESOLVED)**
+
+* **Betreff:** `RESOLVED: fstab auf VM {{ inventory_hostname }} bereinigt`
+* **Text:**
+> System: {{ inventory_hostname }}
+> Status: Behoben (OK)
+> Der fehlerhafte Eintrag in /etc/fstab wurde entfernt.
+
+
+
+---
+
+### Szenario 05: SSH-Konfiguration
+
+**Ausfall (CRITICAL)**
+
+* **Betreff:** `CRITICAL: SSH-Konfigurationsfehler auf VM {{ inventory_hostname }}`
+* **Text:**
+> System: {{ inventory_hostname }}
+> Vorfall: Die SSH-Server-Konfiguration enthält einen Syntaxfehler (sshd -t schlägt fehl).
+> Bitte prüfen Sie /etc/ssh/sshd_config.d/ und beheben Sie den Fehler!
+
+
+
+**Heilung (RESOLVED)**
+
+* **Betreff:** `RESOLVED: SSH-Konfiguration auf VM {{ inventory_hostname }} wieder gültig`
+* **Text:**
+> System: {{ inventory_hostname }}
+> Status: Behoben (OK)
+> Die fehlerhafte SSH-Konfigurationsdatei wurde entfernt und sshd -t ist erfolgreich.
+
+
+
+---
+
+### Szenario 08: NTP / Systemzeit
+
+**Ausfall (CRITICAL)**
+
+* **Betreff:** `CRITICAL: Systemzeit auf VM {{ inventory_hostname }} verstellt`
+* **Text:**
+> System: {{ inventory_hostname }}
+> Vorfall: NTP-Zeitsynchronisation deaktiviert und Systemdatum auf 2020-01-01 zurückgesetzt.
+> Bitte prüfen Sie timedatectl und aktivieren Sie NTP wieder!
+
+
+
+**Heilung (RESOLVED)**
+
+* **Betreff:** `RESOLVED: Systemzeit auf VM {{ inventory_hostname }} synchronisiert`
+* **Text:**
+> System: {{ inventory_hostname }}
+> Status: Behoben (OK)
+> NTP wurde wieder aktiviert und die Systemzeit synchronisiert sich automatisch.
+
+
+
+---
+
+### Szenario 09: Hosts-Manipulation
+
+**Ausfall (CRITICAL)**
+
+* **Betreff:** `CRITICAL: Manipulation in /etc/hosts auf VM {{ inventory_hostname }}`
+* **Text:**
+> System: {{ inventory_hostname }}
+> Vorfall: Aufrufe an google.com werden lokal auf 127.0.0.1 umgeleitet.
+> Bitte prüfen Sie /etc/hosts und entfernen Sie den falschen Eintrag!
+
+
+
+**Heilung (RESOLVED)**
+
+* **Betreff:** `RESOLVED: /etc/hosts auf VM {{ inventory_hostname }} bereinigt`
+* **Text:**
+> System: {{ inventory_hostname }}
+> Status: Behoben (OK)
+> Der manipulierte Eintrag in /etc/hosts wurde entfernt.
+
+
+
+---
+
+### Szenario 10: Sudo-Rechte
+
+**Ausfall (CRITICAL)**
+
+* **Betreff:** `CRITICAL: Sudo-Rechte für Benutzer 'azubi' auf VM {{ inventory_hostname }} entzogen`
+* **Text:**
+> System: {{ inventory_hostname }}
+> Vorfall: Benutzer 'azubi' kann keine administrativen Befehle mit sudo mehr ausführen.
+> Bitte prüfen Sie die Gruppenmitgliedschaft (groups azubi) und stellen Sie die sudo-Rechte wieder her!
+
+
+
+**Heilung (RESOLVED)**
+
+* **Betreff:** `RESOLVED: Sudo-Rechte für 'azubi' auf VM {{ inventory_hostname }} wiederhergestellt`
+* **Text:**
+> System: {{ inventory_hostname }}
+> Status: Behoben (OK)
+> Der Benutzer 'azubi' wurde wieder in die Gruppe sudo aufgenommen.
+
+
+
+---
+
+### Szenario 11: Bashrc-Fehler
+
+**Ausfall (CRITICAL)**
+
+* **Betreff:** `CRITICAL: Terminal-Fehler (.bashrc) auf VM {{ inventory_hostname }}`
+* **Text:**
+> System: {{ inventory_hostname }}
+> Vorfall: Beim Öffnen des Terminals von 'user' erscheinen Fehlermeldungen und Befehle funktionieren nicht korrekt.
+> Bitte prüfen Sie /home/user/.bashrc!
+
+
+
+**Heilung (RESOLVED)**
+
+* **Betreff:** `RESOLVED: .bashrc auf VM {{ inventory_hostname }} wiederhergestellt`
+* **Text:**
+> System: {{ inventory_hostname }}
+> Status: Behoben (OK)
+> Der fehlerhafte Block wurde aus /home/user/.bashrc entfernt.
