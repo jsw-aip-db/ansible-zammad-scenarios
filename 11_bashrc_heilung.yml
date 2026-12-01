@@ -1,10 +1,28 @@
 ---
-- name: Szenario 11 - Bashrc Heilung (Reset)
-  hosts: ziel_vm
+- name: Szenario 11 - Bashrc Heilung (Sabotage-Block entfernen)
+  hosts: all
   become: yes
-
   tasks:
-    - name: Standard .bashrc wiederherstellen
-      ansible.builtin.shell: |
-        sudo cp /etc/skel/.bashrc /home/user/.bashrc
-        sudo chown user:user /home/user/.bashrc
+    - name: Entfernt Sabotage-Block aus /home/user/.bashrc
+      ansible.builtin.blockinfile:
+        path: /home/user/.bashrc
+        marker: "# {mark} ANSIBLE SABOTAGE BLOCK"
+        state: absent
+
+    - name: Sende Entwarnung via SMTP2GO (SSL Port 443)
+      community.general.mail:
+        host: "mail-eu.smtp2go.com"
+        port: 443
+        secure: always
+        username: "{{ smtp2go_user }}"
+        password: "{{ smtp2go_pass }}"
+        from: "IT Monitoring <{{ smtp2go_sender_email }}>"
+        to: "{{ smtp2go_sender_email }}"
+        subject: "RESOLVED: .bashrc auf VM {{ inventory_hostname }} wiederhergestellt"
+        body: |
+          System: {{ inventory_hostname }}
+          Status: Behoben (OK)
+
+          Der fehlerhafte Block wurde aus /home/user/.bashrc entfernt.
+      delegate_to: localhost
+      become: no
