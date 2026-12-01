@@ -1,56 +1,44 @@
-Zammad API Integration in Ansible
+1. Variablen in Semaphore UI hinterlegenErgänze in Semaphore unter Variable Groups → SSH-NoCheck → Extra variables:VariableBeschreibungBeispielwertzammad_urlBasis-URL eures Zammad-Servers (ohne / am Ende)[https://zammad.jsw.swiss](https://zammad.jsw.swiss)zammad_api_tokenPersonal Access Token aus Zammad (Profil → Token Access → Recht ticket.agent)(geheim)zammad_groupZiel-Gruppe in ZammadUsers (oder z. B. IT-Support)
 
-Sobald du die Zugangsdaten für Zammad hast, trägst du in Semaphore unter der Environment-Gruppe Zammad-Variablen folgende Key-Value-Paare ein:
-
-zammad_url (z.B. https://support.firma.com/api/v1/tickets)
-
-zammad_token (Dein persönliches oder ein API-System-Token)
-
-Anschließend kannst du diese Task-Blöcke einfach ans Ende deiner jeweiligen Playbooks kopieren.
-
-1. Ticket erstellen (Ans Ende der SABOTAGE-Skripte anfügen)
-
-Füge diesen Block am Ende (unter die tasks:) deiner Sabotage-Playbooks ein. Er erstellt ein neues Ticket per HTTP POST.
-
-    - name: Zammad Ticket erstellen
+---
+- name: Vorlage - Zammad Ticket direkt via REST-API erstellen
+  hosts: all
+  become: yes
+  become_user: root
+  tasks:
+    - name: Erstelle Zammad-Ticket via REST-API
       ansible.builtin.uri:
-        url: "{{ zammad_url }}"
+        url: "{{ zammad_url }}/api/v1/tickets"
         method: POST
         headers:
-          Authorization: "Token token={{ zammad_token }}"
+          Authorization: "Token token={{ zammad_api_token }}"
           Content-Type: "application/json"
         body_format: json
         body:
-          title: "Automatisierter Alarm: Webserver offline" # Hier an das Szenario anpassen!
-          group: "Users" # Anpassen je nach Zammad-Konfiguration
-          customer: "training@labor.local" # Anpassen
+          title: "CRITICAL: Störung auf VM {{ inventory_hostname }}"
+          group: "{{ zammad_group }}"
+          customer: "{{ smtp2go_sender_email }}"
           article:
-            subject: "Systemmeldung"
-            body: "Der Dienst auf der VM 10.80.49.125 ist ausgefallen. Bitte umgehend prüfen."
+            subject: "CRITICAL: Störung auf VM {{ inventory_hostname }}"
+            body: |
+              System: {{ inventory_hostname }}
+              Vorfall: Beschreibung der Störung hier eintragen.
+
+              Bitte analysieren und beheben Sie das Problem!
             type: "note"
             internal: false
         status_code: 201
+      delegate_to: localhost
+      become: no
 
+    # --- Hier folgt der eigentliche Sabotage- oder Heilungs-Task ---
+    - name: Beispiel-Task auf der Ziel-VM
+      ansible.builtin.debug:
+        msg: "Hier kommt dein eigentlicher Task für {{ inventory_hostname }} hin."
 
-2. Ticket schließen (Ans Ende der HEILUNG-Skripte anfügen)
+Kurze Hinweise zur Anpassung
+group: Muss exakt so heißen wie eine existierende Gruppe in eurem Zammad (Groß-/Kleinschreibung beachten).
 
-Hinweis: Um ein spezifisches Ticket zu schließen, muss Ansible normalerweise die Ticket-ID kennen. Da die VM aber nach einem Reset sauber ist, reicht es fürs Erste, wenn wir einfach eine Notiz an Zammad senden oder die Ticket-Erstellung weglassen. Falls wir Tickets gezielt schließen wollen, brauchen wir einen Weg, die Ticket-ID zwischenzuspeichern (z.B. in einer lokalen Datei auf der VM).
+customer: Zammad ordnet das Ticket automatisch dem Benutzer mit dieser E-Mail-Adresse zu (aktuell wieder über deine Variable smtp2go_sender_email).
 
-Ein einfacher API-Call zum Schließen eines bekannten Tickets (z.B. Ticket ID 123) sieht so aus:
-
-    - name: Zammad Ticket schließen
-      ansible.builtin.uri:
-        url: "{{ zammad_url }}/123" # Die 123 muss dynamisch ausgelesen werden
-        method: PUT
-        headers:
-          Authorization: "Token token={{ zammad_token }}"
-          Content-Type: "application/json"
-        body_format: json
-        body:
-          state: "closed"
-          article:
-            subject: "Systemheilung"
-            body: "Das System wurde erfolgreich durch das Heilungs-Skript zurückgesetzt."
-            type: "note"
-            internal: false
-        status_code: 200
+status_code: 201: Zammad antwortet bei erfolgreicher Ticket-Erstellung mit 201 Created. Sollte ein selbstsigniertes SSL-Zertifikat auf dem Zammad-Server laufen, ergänze unter status_code: 201 noch die Zeile validate_certs: no.
