@@ -1,10 +1,29 @@
 ---
-- name: Szenario 3 - DNS Heilung (Reset)
-  hosts: ziel_vm
+- name: Szenario 3 - DNS Heilung (Nameserver wiederherstellen)
+  hosts: all
   become: yes
-
   tasks:
-    - name: Korrekten DNS-Server in resolv.conf schreiben
-      ansible.builtin.shell: |
-        echo "nameserver 1.1.1.1" > /etc/resolv.conf
-        systemctl restart NetworkManager || true
+    - name: Stellt /etc/resolv.conf aus Backup wieder her
+      ansible.builtin.copy:
+        src: /etc/resolv.conf.bak
+        dest: /etc/resolv.conf
+        remote_src: yes
+      ignore_errors: yes
+
+    - name: Sende Entwarnung via SMTP2GO (SSL Port 443)
+      community.general.mail:
+        host: "mail-eu.smtp2go.com"
+        port: 443
+        secure: always
+        username: "{{ smtp2go_user }}"
+        password: "{{ smtp2go_pass }}"
+        from: "IT Monitoring <{{ smtp2go_sender_email }}>"
+        to: "{{ smtp2go_sender_email }}"
+        subject: "RESOLVED: DNS-Auflösung auf VM {{ inventory_hostname }} wieder aktiv"
+        body: |
+          System: {{ inventory_hostname }}
+          Status: Behoben (OK)
+
+          Die Datei /etc/resolv.conf wurde aus dem Backup wiederhergestellt.
+      delegate_to: localhost
+      become: no
